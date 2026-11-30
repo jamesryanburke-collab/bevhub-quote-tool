@@ -1,3 +1,4 @@
+import {validateAttachmentSelections,validateSpecificationPdfCopies} from './contract-package.js';
 import {validateExhibits} from './exhibits.js';
 // Shared validation for browser imports and Pages Functions. Never changes pricing math.
 export const QUOTE_FIELDS = ['annualCases','productionWeeksPerYear','skuCount','casePack','tolling','casesPerPallet','canEndCostPerCan','trayCostPerCase','caseLabelCostPerCase','palletMaterialCostPerPallet','sleeveCostPerCan','cartonCostPerCan','weeklyOutput12Pack','weeklyOutput24Pack','lowWeeklyOH','highWeeklyOH','cogsBuffer','campaignCans','minDayRevenueTarget','flexPremiumPerCan','trialFacilityRate','trialExpectedCans','trialDaysReserved'];
@@ -40,6 +41,7 @@ export function validateQuote(q,{strict=false}={}){
  return q;
 }
 export function validateClient(c,{strict=false}={}){
+ validateAttachmentSelections(c?.attachmentPageSelections);validateSpecificationPdfCopies(c?.specificationPdfCopies);
  if(!object(c)||!object(c.profile))fail('Customer profile is required.');safeTree(c);
  if(c.exhibits!==undefined)validateExhibits(c.exhibits);
  if(c.exhibitPageExclusions!==undefined&&(!Array.isArray(c.exhibitPageExclusions)||c.exhibitPageExclusions.length>2000||c.exhibitPageExclusions.some(key=>typeof key!=='string'||key.length>100)))fail('Invalid exhibit page selections.');
