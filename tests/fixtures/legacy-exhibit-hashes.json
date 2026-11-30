@@ -1,0 +1,573 @@
+[
+  {
+    "name": "standard",
+    "data": {
+      "id": "legacy-qa",
+      "profile": {
+        "customer": "Legacy QA Customer",
+        "legalName": "Synthetic LLC",
+        "facility": "QA facility",
+        "effectiveDate": "2026-01-01",
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31",
+        "term": "1",
+        "casePack": "24",
+        "package": "250 ml Slim",
+        "annualCases": "300000"
+      },
+      "skus": [
+        {
+          "name": "QA SKU",
+          "sku": "001",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        }
+      ],
+      "materials": [
+        {
+          "name": "All ingredients",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Cans",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Ends / lids",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Film",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Case labels",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Pallets",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Slip sheets",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Pallet labels",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Shrink wrap",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Trays",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Cartons",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Sleeves",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "Other specialty material",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        }
+      ],
+      "exhibitD": [
+        {
+          "heading": "Production Scheduling",
+          "text": "Synthetic approved text for regression testing only."
+        }
+      ],
+      "bTerms": "QA product list.",
+      "bSpecsNotice": "QA attached specifications statement."
+    },
+    "expected": {
+      "A": {
+        "pages": 1,
+        "sha": "8ceaa6a6f95caff6ce035c601291a2fa5107c6b2cc9ea5649e1dca6927d5bdfa"
+      },
+      "B": {
+        "pages": 1,
+        "sha": "0e5259e48b3adab851651a62d194ed3d8466c14e4037acc8d9d4c97459fa6887"
+      },
+      "C": {
+        "pages": 2,
+        "sha": "fd6499bcff66a165dc3da88fd9ba06e560155b733ef165287542481a00c8d840"
+      },
+      "D": {
+        "pages": 1,
+        "sha": "d1188a8533c2ce4af2eefe193f0dd66056f3f72f53e2b429624590ba991b68be"
+      }
+    }
+  },
+  {
+    "name": "paginated",
+    "data": {
+      "id": "legacy-qa",
+      "profile": {
+        "customer": "Legacy QA Customer",
+        "legalName": "Synthetic LLC",
+        "facility": "QA facility",
+        "effectiveDate": "2026-01-01",
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31",
+        "term": "1",
+        "casePack": "24",
+        "package": "250 ml Slim",
+        "annualCases": "300000"
+      },
+      "skus": [
+        {
+          "name": "QA SKU 0",
+          "sku": "0",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 1",
+          "sku": "1",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 2",
+          "sku": "2",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 3",
+          "sku": "3",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 4",
+          "sku": "4",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 5",
+          "sku": "5",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 6",
+          "sku": "6",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 7",
+          "sku": "7",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 8",
+          "sku": "8",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 9",
+          "sku": "9",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 10",
+          "sku": "10",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 11",
+          "sku": "11",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 12",
+          "sku": "12",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 13",
+          "sku": "13",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 14",
+          "sku": "14",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 15",
+          "sku": "15",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 16",
+          "sku": "16",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 17",
+          "sku": "17",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 18",
+          "sku": "18",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 19",
+          "sku": "19",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 20",
+          "sku": "20",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 21",
+          "sku": "21",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 22",
+          "sku": "22",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 23",
+          "sku": "23",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 24",
+          "sku": "24",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 25",
+          "sku": "25",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 26",
+          "sku": "26",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 27",
+          "sku": "27",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 28",
+          "sku": "28",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        },
+        {
+          "name": "QA SKU 29",
+          "sku": "29",
+          "can": "250 ml Slim",
+          "end": "QA end",
+          "fill": "250 ml"
+        }
+      ],
+      "materials": [
+        {
+          "name": "QA Material 0",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 1",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 2",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 3",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 4",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 5",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 6",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 7",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 8",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 9",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 10",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 11",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 12",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 13",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 14",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 15",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 16",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 17",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 18",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 19",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 20",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 21",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 22",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 23",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 24",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 25",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 26",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 27",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 28",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        },
+        {
+          "name": "QA Material 29",
+          "included": true,
+          "owner": "Customer",
+          "notes": "QA material note"
+        }
+      ],
+      "exhibitD": [
+        {
+          "heading": "Production Scheduling",
+          "text": "Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. Synthetic approved paragraph for pagination regression. "
+        }
+      ],
+      "bTerms": "QA product list.",
+      "bSpecsNotice": "QA attached specifications statement."
+    },
+    "expected": {
+      "A": {
+        "pages": 1,
+        "sha": "8ceaa6a6f95caff6ce035c601291a2fa5107c6b2cc9ea5649e1dca6927d5bdfa"
+      },
+      "B": {
+        "pages": 3,
+        "sha": "25aeadfde5ed249e6a572d2ac5975f61bdb766097d8336f4397c4e2d5f825a17"
+      },
+      "C": {
+        "pages": 3,
+        "sha": "24f17d778a4c01cbb224a0865c9e36040b225b27129b1af9a5b9d00b8f3b02cf"
+      },
+      "D": {
+        "pages": 2,
+        "sha": "931cde556e9edc253acb0f671c898d50c0a32fabc8764d4e524e981644099979"
+      }
+    }
+  }
+]
