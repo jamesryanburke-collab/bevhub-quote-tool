@@ -17,9 +17,10 @@ def run(browser,base,password,out):
  data['id']='pdf-layout-synthetic';data['profile']['customer']='Synthetic layout customer'
  data['skus']=[{'name':'Long product SKU name with several wrapped lines '+str(i),'sku':'SKU-'+str(i),'can':'12 oz Sleek aluminum can specification','end':'Approved standard end specification','fill':'355 ml'} for i in range(8)]
  data['materials']=[{'name':name,'owner':'Customer','included':True,'notes':''} for name in ['All ingredients','Cans','Ends / lids','Film','Case labels','Pallets','Slip sheets','Pallet labels','Shrink wrap','Trays','Cartons','Sleeves','Other specialty material']]
+ data['materials'].append({'name':'Synthetic legacy scrap clause.','owner':'','included':True,'notes':'Second legacy paragraph.'})
  data['exhibitD']=[{'heading':'Scheduling section '+str(i+1),'text':'The customer’s approved schedule — unchanged wording.\r\n\r\nA separate paragraph remains separate.'} for i in range(7)]
  response=p.evaluate('''async data=>{const r=await fetch('/api/records/client/'+data.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return r.status}''',data);assert response==200
- f=contracts(p);expect(f.locator('#p_customer')).to_have_value(data['profile']['customer']);f.locator('[data-tab=c]').click();f.locator('#includeCTerms').check()
+ f=contracts(p);expect(f.locator('#p_customer')).to_have_value(data['profile']['customer']);f.locator('[data-tab=c]').click();f.locator('[data-move-material-terms="13"]').click();expect(f.locator('#includeCTerms')).to_be_checked();expect(f.locator('[data-c-terms=text]')).to_have_value('Synthetic legacy scrap clause.\n\nSecond legacy paragraph.')
  heading='Additional Terms — Scrap Rate';terms='The parties’ agreed scrap rate remains subject to their contract.\n\nSecond paragraph with “approved” language; ≤ 2% is a test value only.'
  f.locator('[data-c-terms=heading]').fill(heading);f.locator('[data-c-terms=text]').fill(terms);f.locator('#saveClient').click();expect(f.locator('#saveStatus')).to_have_text('Saved to shared workspace')
  assert f.locator('.additional-terms').inner_text()==heading+'\n\n'+terms
@@ -27,7 +28,14 @@ def run(browser,base,password,out):
  backup=download(p,f.locator('#backupClient'),'pdf-layout-backup.zip')
  with zipfile.ZipFile(backup) as z:
   project=json.loads(z.read('BevHub_Project.json'));assert project['cAdditionalTerms']=={'included':True,'heading':heading,'text':terms}
- p.reload();f=contracts(p);f.locator('[data-tab=c]').click();expect(f.locator('[data-c-terms=text]')).to_have_value(terms)
+ held=[]
+ p.route('**/api/files?**',lambda route:held.append(route) if route.request.method=='GET' else route.continue_())
+ p.reload();f=contracts(p);expect(f.locator('#downloadPdf')).to_be_disabled();expect(f.locator('[data-tab=c]')).to_be_disabled()
+ for _ in range(100):
+  if held:break
+  p.wait_for_timeout(20)
+ assert held;held[0].continue_();p.unroute('**/api/files?**');expect(f.locator('#saveStatus')).to_have_text('Shared workspace connected');expect(f.locator('#downloadPdf')).to_be_enabled()
+ f.locator('[data-tab=c]').click();expect(f.locator('[data-c-terms=text]')).to_have_value(terms)
  # Independent browser confirms persistence in the shared record rather than local state.
  ctx2=browser.new_context();p2=ctx2.new_page();login(p2);f2=contracts(p2);f2.locator('[data-tab=c]').click();expect(f2.locator('[data-c-terms=text]')).to_have_value(terms);ctx2.close()
  pdf=download(p,f.locator('#downloadPdf'),'pdf-layout-exhibits.pdf')

@@ -57,3 +57,14 @@ export function wrapPdfText(value,width,size,bold=false){
  }
  return lines;
 }
+
+// Explicit, reversible editor action for legacy clients that stored clauses as custom materials.
+// Reading or exporting a saved client never moves its content automatically.
+export function materialTermsUpdate(client,index){
+ const material=client.materials?.[index];
+ if(!Number.isInteger(index)||!material||!material.included||material.owner)throw Error('Choose an included, unassigned text material to move.');
+ const existing=client.cAdditionalTerms||{included:false,heading:'Additional Terms',text:''};
+ const text=[existing.text,material.name,material.notes].filter(Boolean).join('\n\n');
+ if(text.length>10000)throw Error('Additional Terms must be at most 10,000 characters. No text was moved.');
+ return {materials:client.materials.filter((_,i)=>i!==index),cAdditionalTerms:{...existing,included:true,text}};
+}

@@ -63,3 +63,10 @@ test('Mathematical operators encode as Symbol glyph bytes rather than literal te
  assert(runs.includes(String.raw`/F3 9 Tf (\243) Tj`));assert(!runs.includes('${'));assert(runs.includes('( 2%) Tj'));
  assert.throws(()=>vm.runInContext("pe('Unsupported 😀')",context),/unsupported character/);
 });
+test('Legacy material text moves only by explicit action, verbatim, without changing the source record',async()=>{
+ const {materialTermsUpdate}=await import('../shared/exhibits.js');
+ const original={materials:[{name:'Unchanged can',owner:'Customer',included:true},{name:'Exact legacy clause.',notes:'Exact note.',owner:'',included:true}],cAdditionalTerms:{included:false,heading:'Existing heading',text:'Existing clause.'}};
+ const snapshot=structuredClone(original),update=materialTermsUpdate(original,1);assert.deepEqual(original,snapshot);assert.equal(update.materials.length,1);assert.equal(update.cAdditionalTerms.heading,'Existing heading');assert.equal(update.cAdditionalTerms.text,'Existing clause.\n\nExact legacy clause.\n\nExact note.');assert.equal(update.cAdditionalTerms.included,true);
+ assert.throws(()=>materialTermsUpdate(original,0),/unassigned/);assert.throws(()=>materialTermsUpdate(original,99));
+ assert.throws(()=>materialTermsUpdate({...original,cAdditionalTerms:{...original.cAdditionalTerms,text:'x'.repeat(10000)}},1),/No text was moved/);assert.deepEqual(original,snapshot);
+});
