@@ -1715,7 +1715,7 @@ export default function App() {
       <nav style={{display:"flex",gap:12,alignItems:"center",padding:"12px 24px",background:"#1b2941",color:"white",fontFamily:"Arial,sans-serif"}}>
         <strong style={{marginRight:16}}>BEV-HUB</strong>
         <button onClick={()=>setWorkArea("pricing")} aria-pressed={workArea==="pricing"} style={{padding:"8px 12px",borderRadius:5,fontWeight:600,color:"#1b2941",background:workArea==="pricing"?"#dceafd":"#fff"}}>Tolling Calculator</button>
-        <button onClick={()=>{setContractsOpened(true);setWorkArea("contracts")}} aria-pressed={workArea==="contracts"} style={{padding:"8px 12px",borderRadius:5,fontWeight:600,color:"#1b2941",background:workArea==="contracts"?"#dceafd":"#fff"}}>Contract Exhibits A–D</button>
+        <button onClick={()=>{setContractsOpened(true);setWorkArea("contracts")}} aria-pressed={workArea==="contracts"} style={{padding:"8px 12px",borderRadius:5,fontWeight:600,color:"#1b2941",background:workArea==="contracts"?"#dceafd":"#fff"}}>Contract Exhibits</button>
       </nav>
       <div style={{display:workArea==="pricing"?"block":"none"}}><BevHubPricingApp /></div>
       {contractsOpened && <div style={{display:workArea==="contracts"?"block":"none"}}><iframe title="Bev-Hub Contract Exhibit Generator" src="/contracts/index.html" style={{display:"block",height:"calc(100vh - 66px)",width:"100%",border:"none"}} /></div>}

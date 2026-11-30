@@ -1,3 +1,4 @@
+import * as exhibitTools from '../../shared/exhibits.js';
 import {validateClient, validateQuote, validateRecord, validateFilename} from '../../shared/validation.js';
 import {zipParts,readArchive} from './archive.js';
 export async function api(path, options = {}) {
@@ -10,7 +11,7 @@ export async function api(path, options = {}) {
 }
 const versionHeaders = revision => revision == null ? {} : { 'If-Match':String(revision) };
 export class WorkspaceStore {
- constructor() { this.attachmentVersions=new Map();this.quotes=[];this.guards=new Map();this.refreshSequence=0;this.validateClient=validateClient;this.validateQuote=validateQuote; }
+ constructor() { this.attachmentVersions=new Map();this.quotes=[];this.guards=new Map();this.refreshSequence=0;this.exhibitTools=exhibitTools;this.validateClient=validateClient;this.validateQuote=validateQuote; }
  registerGuard(key,guard){this.guards.set(key,guard);return()=>this.guards.delete(key)}
  confirmLeave(key){return [...this.guards.entries()].filter(([name])=>!key||name===key).every(([,guard])=>guard())}
  hasUnsaved(){return [...this.guards.values()].some(guard=>guard(true))}

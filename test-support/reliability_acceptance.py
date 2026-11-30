@@ -37,7 +37,7 @@ def run(browser,base,password,out):
  field('Client / Brand').fill('Imported Review Updated');p.get_by_role('button',name='Update Saved Quote').click();p.get_by_text(re.compile('BH-002 saved')).wait_for()
  print('Unsaved protection, editable quote import, recalculation, own status changes, interrupted saves and session resume passed',flush=True)
  bad=out/'invalid-quote.json';bad.write_text(json.dumps({'format':'bevhub-quote','version':1,'quote':{'clientName':'Bad','casePack':6}}));p.locator('input[type=file][accept=".json"]').set_input_files(str(bad));p.get_by_text('Case pack must be 12 or 24.',exact=True).wait_for();assert field('Client / Brand').input_value()=='Imported Review Updated'
- p.get_by_role('button',name='Contract Exhibits A–D').click();f=p.frame_locator('iframe');f.locator('#p_customer').wait_for();f.locator('[data-tab=a]').click()
+ p.get_by_role('button',name=re.compile('^Contract Exhibits(?: A–D)?$')).click();f=p.frame_locator('iframe');f.locator('#p_customer').wait_for();f.locator('[data-tab=a]').click()
  # Do not display a failed upload as saved or replace the prior attachment.
  failed=out/'failure.pdf';failed.write_bytes((out/'quote.pdf').read_bytes())
  p.route('**/api/files?**',lambda route:route.fulfill(status=500,content_type='application/json',body='{"error":"Synthetic upload failure"}') if route.request.method=='POST' else route.continue_())

@@ -38,7 +38,7 @@ with sync_playwright() as p:
  z.reload();z.get_by_role('button',name='Open',exact=True).first.click();assert field(z,'Client / Brand').input_value()=='Shared Password Customer';print('Shared quote reopened in the other browser',flush=True)
  field(a,'Client / Brand').fill('New Shared Revision');a.get_by_role('button',name='Update Saved Quote').click();a.get_by_text('BH-001 saved to the shared workspace.',exact=True).wait_for()
  field(z,'Client / Brand').fill('Stale Draft Kept');z.get_by_role('button',name='Update Saved Quote').click();z.get_by_text(re.compile('CONFLICT:')).first.wait_for();assert field(z,'Client / Brand').input_value()=='Stale Draft Kept';print('Conflicting edit blocked and draft retained',flush=True)
- a.get_by_role('button',name='Contract Exhibits A–D').click();f=a.frame_locator('iframe');f.locator('#p_customer').wait_for();f.locator('#importPricingQuote').click();expect(f.locator('#p_customer')).to_have_value('New Shared Revision')
+ a.get_by_role('button',name=re.compile('^Contract Exhibits(?: A–D)?$')).click();f=a.frame_locator('iframe');f.locator('#p_customer').wait_for();f.locator('#importPricingQuote').click();expect(f.locator('#p_customer')).to_have_value('New Shared Revision')
  assert f.locator('#p_package').input_value()=='250 ml Slim'
  assert f.locator('#p_casePack').input_value()=='24'
  assert f.locator('#p_annualCases').input_value()=='300000'
@@ -47,8 +47,8 @@ with sync_playwright() as p:
  # Download a real generated quote PDF and upload it as the approved quote attachment.
  a.get_by_role('button',name='Tolling Calculator').click()
  with a.expect_download(timeout=60000) as dl:a.get_by_role('button',name='Download Client PDF',exact=True).click()
- dl.value.save_as(out/'quote.pdf');a.get_by_role('button',name='Contract Exhibits A–D').click();f.locator('#quoteFile').set_input_files(str(out/'quote.pdf'));a.wait_for_function("window.BevHubWorkspace.attachmentVersions.size > 0")
- z.get_by_role('button',name='Contract Exhibits A–D').click();zf=z.frame_locator('iframe');zf.locator('#p_customer').wait_for();assert zf.locator('#p_legalName').input_value()=='Shared Client LLC';zf.locator('[data-tab=a]').click();assert 'quote.pdf' in zf.locator('#editor').inner_text();print('Customer and PDF attachment shared across browsers',flush=True)
+ dl.value.save_as(out/'quote.pdf');a.get_by_role('button',name=re.compile('^Contract Exhibits(?: A–D)?$')).click();f.locator('#quoteFile').set_input_files(str(out/'quote.pdf'));a.wait_for_function("window.BevHubWorkspace.attachmentVersions.size > 0")
+ z.get_by_role('button',name=re.compile('^Contract Exhibits(?: A–D)?$')).click();zf=z.frame_locator('iframe');zf.locator('#p_customer').wait_for();assert zf.locator('#p_legalName').input_value()=='Shared Client LLC';zf.locator('[data-tab=a]').click();assert 'quote.pdf' in zf.locator('#editor').inner_text();print('Customer and PDF attachment shared across browsers',flush=True)
  with z.expect_download() as dl:zf.locator('#downloadZip').click()
  dl.value.save_as(out/'shared-package.zip')
  with zipfile.ZipFile(out/'shared-package.zip') as package:
@@ -63,7 +63,7 @@ with sync_playwright() as p:
  with z.expect_download() as dl:zf.locator('#downloadPdf').click()
  dl.value.save_as(out/'selected-exhibits.pdf')
  assert len(fitz.open(out/'selected-exhibits.pdf'))>=4
- z.reload();z.get_by_role('button',name='Contract Exhibits A–D').click();zf=z.frame_locator('iframe');zf.locator('#p_legalName').wait_for()
+ z.reload();z.get_by_role('button',name=re.compile('^Contract Exhibits(?: A–D)?$')).click();zf=z.frame_locator('iframe');zf.locator('#p_legalName').wait_for()
  assert zf.locator('#p_legalName').input_value()=='Shared Client LLC'
  print('Saved client reopened after full page reload; all four exhibit previews and selected PDF loaded',flush=True)
  z.get_by_role('button',name='Tolling Calculator',exact=True).click()
@@ -92,4 +92,6 @@ with sync_playwright() as p:
  assert not errors,errors;print('No uncaught browser errors',flush=True)
  from reliability_acceptance import run
  run(b,base,password,out)
+ from custom_exhibits_acceptance import run as run_exhibits
+ run_exhibits(b,base,password,out)
  b.close()
