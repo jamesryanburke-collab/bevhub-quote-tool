@@ -1,3 +1,4 @@
+import * as packageTools from '../../shared/contract-package.js';
 import * as exhibitTools from '../../shared/exhibits.js';
 import {validateClient, validateQuote, validateRecord, validateFilename} from '../../shared/validation.js';
 import {zipParts,readArchive} from './archive.js';
@@ -11,7 +12,7 @@ export async function api(path, options = {}) {
 }
 const versionHeaders = revision => revision == null ? {} : { 'If-Match':String(revision) };
 export class WorkspaceStore {
- constructor() { this.attachmentVersions=new Map();this.quotes=[];this.guards=new Map();this.refreshSequence=0;this.exhibitTools=exhibitTools;this.validateClient=validateClient;this.validateQuote=validateQuote; }
+ constructor() { this.attachmentVersions=new Map();this.quotes=[];this.guards=new Map();this.refreshSequence=0;this.exhibitTools=exhibitTools;this.packageTools=packageTools;this.loadContractPdf=()=>import('./contract-pdf.js');this.validateClient=validateClient;this.validateQuote=validateQuote; }
  registerGuard(key,guard){this.guards.set(key,guard);return()=>this.guards.delete(key)}
  confirmLeave(key){return [...this.guards.entries()].filter(([name])=>!key||name===key).every(([,guard])=>guard())}
  hasUnsaved(){return [...this.guards.values()].some(guard=>guard(true))}
@@ -32,6 +33,10 @@ export class WorkspaceStore {
   }
   for(const key of this.attachmentVersions.keys())if(key.startsWith(clientId+':'))this.attachmentVersions.delete(key);
   for(const [key,revision] of versions)this.attachmentVersions.set(key,revision);return rows;
+ }
+ async assertFilesCurrent(clientId) {
+  const rows=await (await api('files?client='+encodeURIComponent(clientId))).json(),known=[...this.attachmentVersions.entries()].filter(([key])=>key.startsWith(clientId+':'));
+  if(rows.length!==known.length||rows.some(file=>this.attachmentVersions.get(clientId+':'+file.file_key)!==file.revision))throw Error('Attachments changed in the shared workspace. Reload shared clients before exporting.');
  }
  fileQuery(key) { const split=key.indexOf(':');return new URLSearchParams({client:key.slice(0,split),key:key.slice(split+1)}); }
  async putFile(key,name,blob) {
