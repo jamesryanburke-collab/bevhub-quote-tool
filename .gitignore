@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+
+# Local browser acceptance artifacts
+.artifacts/
+__pycache__/

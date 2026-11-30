@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import QuoteFileTools from "./workspace/QuoteFileTools.jsx";
 
 const DEFAULT_WEEKLY_12_PACK = 75000;
 const DEFAULT_WEEKLY_24_PACK = 37500;
@@ -301,45 +302,10 @@ function runTests() {
   ];
 }
 
-export default function BevHubQuoteCalculator() {
-  const ACCESS_PASSWORD = "ChangeThisPassword123!";
-  const ACCESS_MAX_AGE_MS = 8 * 60 * 60 * 1000;
-
-  const [passwordInput, setPasswordInput] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [isAuthorized, setIsAuthorized] = useState(() => {
-    if (typeof window === "undefined") return false;
-
-    const savedAccess = window.localStorage.getItem("bevhubQuoteAccess") === "true";
-    const savedAt = Number(window.localStorage.getItem("bevhubQuoteAccessAt") || 0);
-    const isStillValid = savedAccess && Date.now() - savedAt < ACCESS_MAX_AGE_MS;
-
-    if (!isStillValid) {
-      window.localStorage.removeItem("bevhubQuoteAccess");
-      window.localStorage.removeItem("bevhubQuoteAccessAt");
-    }
-
-    return isStillValid;
-  });
-
-  function handleLogin() {
-    if (passwordInput === ACCESS_PASSWORD) {
-      window.localStorage.setItem("bevhubQuoteAccess", "true");
-      window.localStorage.setItem("bevhubQuoteAccessAt", String(Date.now()));
-      setIsAuthorized(true);
-      setPasswordInput("");
-      setLoginError("");
-      return;
-    }
-
-    setLoginError("Incorrect password. Please try again.");
-  }
-
+function BevHubPricingApp() {
+  // Shared records require the server-checked site-password session.
   function handleLogout() {
-    window.localStorage.removeItem("bevhubQuoteAccess");
-    window.localStorage.removeItem("bevhubQuoteAccessAt");
-    setIsAuthorized(false);
-    setPasswordInput("");
+    window.BevHubWorkspace.signOut();
   }
   const [clientName, setClientName] = useState("Client Name");
   const [annualCases, setAnnualCases] = useState("300000");
@@ -389,19 +355,17 @@ export default function BevHubQuoteCalculator() {
     }
   });
 
-  const [savedQuotes, setSavedQuotes] = useState(() => {
-    if (typeof window === "undefined") return [];
-    try {
-      const saved = JSON.parse(window.localStorage.getItem("bevhubSavedQuotes") || "[]");
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  });
+  const workspace = window.BevHubWorkspace;
+  const [savedQuotes, setSavedQuotes] = useState(workspace.quotes);
+  const [savingQuote, setSavingQuote] = useState(false);
+  const [activeRevision, setActiveRevision] = useState(null);
   const [savedQuoteSearch, setSavedQuoteSearch] = useState("");
   const [savedQuoteStatusFilter, setSavedQuoteStatusFilter] = useState("All");
   const [activeSavedQuoteId, setActiveSavedQuoteId] = useState(null);
   const [saveNotice, setSaveNotice] = useState("");
+  const [draftDirty,setDraftDirty]=useState(false),[draftGeneration,setDraftGeneration]=useState(0);
+  const baselineDraft=useRef(null),resetDraft=useRef(false),latestFingerprint=useRef(''),dirtyRef=useRef(false);
+  const confirmReplaceDraft=()=>workspace.confirmLeave('calculator');
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -409,11 +373,35 @@ export default function BevHubQuoteCalculator() {
     }
   }, [quoteDisplay]);
 
+  async function refreshSharedQuotes() {
+    const rows = await workspace.refreshQuotes();
+    setSavedQuotes(rows);
+  }
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem("bevhubSavedQuotes", JSON.stringify(savedQuotes));
-    }
-  }, [savedQuotes]);
+    const refresh = () => refreshSharedQuotes().catch(error => setSaveNotice(error.message));
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [workspace]);
+
+  async function importBrowserQuotes() {
+    if (!window.confirm("Import quotes saved in this browser into the shared workspace? Existing shared records will be skipped. Local copies remain unchanged.")) return;
+    setSavingQuote(true);
+    try {
+      const local = JSON.parse(window.localStorage.getItem("bevhubSavedQuotes") || "[]");
+      const existing = await workspace.refreshQuotes();
+      const known = new Set(existing.map(q => q.id));
+      let imported = 0;
+      for (const quote of local) {
+        if (!quote.id || known.has(quote.id)) continue;
+        await workspace.save("quote", { ...quote, _revision: undefined, originalQuoteNumber: quote.quoteNumber });
+        known.add(quote.id); imported++;
+      }
+      await refreshSharedQuotes(); setSaveNotice(`${imported} browser quotes imported. Local copies were kept.`);
+    } catch (error) { await refreshSharedQuotes().catch(() => {}); setSaveNotice(`Import stopped: ${error.message}. Completed records are shared; retry skips them.`); }
+    finally { setSavingQuote(false); }
+  }
 
   function setQuoteOption(key, checked) {
     setQuoteDisplay((current) => ({ ...current, [key]: checked }));
@@ -645,11 +633,44 @@ export default function BevHubQuoteCalculator() {
     htmlLine(quoteDisplay.lineWeeksNeeded, "Line Weeks / Run", result.lineWeeksNeeded.toFixed(2), true),
   ].join("");
 
+  const selectedMaterialDefaults = MATERIAL_DEFAULTS[canSize] || MATERIAL_DEFAULTS["12 oz Sleek"];
+  const materialGroups = [
+    [canEndMode, "Cans and Ends", toNumber(canEndCostPerCan, selectedMaterialDefaults.canEnd)],
+    [trayMode, "Trays", toNumber(trayCostPerCase, result.casePack === 24 ? selectedMaterialDefaults.tray24 : selectedMaterialDefaults.tray12) / result.casePack],
+    [caseLabelMode, "Case Labels", toNumber(caseLabelCostPerCase, 0.011) / result.casePack],
+    [palletMode, "Pallet Materials", toNumber(palletMaterialCostPerPallet, 13.03) / Math.max(toNumber(casesPerPallet, 1), 1) / result.casePack],
+    [sleeveMode, "Sleeve Application", toNumber(sleeveCostPerCan, 0.1)],
+    [cartonMode, "Carton Application", toNumber(cartonCostPerCan, 0.0225)],
+  ];
+  function materialPriceLabel(mode, unitCost) {
+    if (mode === "clientSupplied" || mode === "notNeeded") return modeLabel(mode);
+    return `${money(unitCost, 4)} / can (${money(unitCost * result.casePack, 2)} / case) — ${mode === "included" ? "Included in tolling" : "Additional cost"}`;
+  }
+
+  // Additional-cost materials only; included items are already inside tolling.
+  // No changes are made to calculateQuote or to price-per-can mathematics.
+  const materialQuoteLines = [
+    [canEndMode, "Cans and Ends", result.canEndCost],
+    [trayMode, "Trays", result.trayCost],
+    [caseLabelMode, "Case Labels", result.caseLabelCost],
+    [palletMode, "Pallet Materials", result.palletCost],
+  ].filter(([mode, , cost]) => mode === "additional" && cost > 0);
+  const serviceQuoteLines = [
+    [sleeveMode, "Sleeve Application", result.sleeveCost],
+    [cartonMode, "Carton Application", result.cartonCost],
+  ].filter(([mode]) => mode === "additional");
+
   const quotePricingHtml = [
     htmlLine(quoteDisplay.facilityFee && pricingProgram === "trial", "Daily Facility Fee", money(programPricing.facilityRate, 2), true),
     htmlLine(quoteDisplay.tolling, pricingProgram === "flex" ? "Customer Tolling" : "Tolling", `${money(programPricing.customerTolling, 4)} / can`, true),
-    htmlLine(quoteDisplay.materials, "Materials and Packaging", `${money(result.materialsPerCan, 4)} / can`, true),
-    htmlLine(quoteDisplay.services, "Additional Services", `${money(result.servicesPerCan, 4)} / can`, true),
+    ...(quoteDisplay.materials ? [
+      ...materialQuoteLines.map(([, label, cost]) => htmlLine(true, label, `${money(cost, 4)} / can`, true)),
+      htmlLine(true, "Materials Subtotal", `${money(result.materialsPerCan, 4)} / can`, true),
+    ] : []),
+    ...(quoteDisplay.services ? [
+      ...serviceQuoteLines.map(([, label, cost]) => htmlLine(true, label, `${money(cost, 4)} / can`, true)),
+      htmlLine(true, "Additional Services Subtotal", `${money(result.servicesPerCan, 4)} / can`, true),
+    ] : []),
     htmlLine(quoteDisplay.pricePerCan, "Estimated Total", `${money(programPricing.pricePerCan, 4)} / can`, true),
     htmlLine(quoteDisplay.pricePerCase, "Estimated Total", `${money(programPricing.pricePerCase, 2)} / case`, true),
     htmlLine(quoteDisplay.productTotal && pricingProgram === "flex", "Estimated Campaign Total", money(programPricing.productionTotal, 2), true),
@@ -657,14 +678,10 @@ export default function BevHubQuoteCalculator() {
     htmlLine(quoteDisplay.quoteTotal && pricingProgram === "trial", "Estimated Quote Total", money(programPricing.totalQuote, 2), true),
   ].join("");
 
-  const materialsRowsHtml = [
-    htmlLine(quoteDisplay.cansEnds, "Cans and Ends", modeLabel(canEndMode), true),
-    htmlLine(quoteDisplay.trays, "Trays", modeLabel(trayMode), true),
-    htmlLine(quoteDisplay.caseLabels, "Case Labels", modeLabel(caseLabelMode), true),
-    htmlLine(quoteDisplay.palletMaterials, "Pallet Materials", modeLabel(palletMode), true),
-    htmlLine(quoteDisplay.sleeveApplication, "Sleeve Application", modeLabel(sleeveMode), true),
-    htmlLine(quoteDisplay.cartonApplication, "Carton Application", modeLabel(cartonMode), true),
-  ].join("");
+  const materialDisplayKeys = ["cansEnds", "trays", "caseLabels", "palletMaterials", "sleeveApplication", "cartonApplication"];
+  const materialsRowsHtml = materialGroups.map(([mode, label, cost], index) =>
+    htmlLine(quoteDisplay[materialDisplayKeys[index]], label, materialPriceLabel(mode, cost), true)
+  ).join("");
 
   const standardTermsHtml = quoteDisplay.standardTerms ? `<p>*This quote is based on the production scope, packaging configuration, and assumptions outlined above. Final pricing is subject to confirmation of product specifications, packaging requirements, production schedule, and executed commercial agreement.</p><p>*Acceptance of this quotation constitutes the client's obligation to issue a production purchase order (PO) for each authorized production run.</p><p>*Bev-Hub has not produced this product previously and pricing is based on the information provided during the quoting process.</p><p>*Bev-Hub will manufacture strictly to the client-approved formulation and specifications. Bev-Hub assumes no responsibility for formulation performance, stability, or market outcomes, provided production is completed without human error or equipment malfunction.</p>` : "";
   const commercializationHtml = quoteDisplay.commercializationTerm ? `<p>*Standard commercialization through Process Authority is estimated at $3,000 per SKU.</p>` : "";
@@ -792,6 +809,8 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
     `Cases Per Production Week: ${whole(result.weeklyCases)}`,
     pricingProgram === "trial" ? `Daily Facility Fee: ${money(programPricing.facilityRate, 2)}` : "",
     `Tolling: ${money(programPricing.customerTolling, 4)} / can`,
+    ...(quoteDisplay.materials ? materialGroups.slice(0, 4).map(([mode, label, cost]) => `${label}: ${materialPriceLabel(mode, cost)}`) : []),
+    ...(quoteDisplay.services ? materialGroups.slice(4).map(([mode, label, cost]) => `${label}: ${materialPriceLabel(mode, cost)}`) : []),
     `Estimated Total: ${money(programPricing.pricePerCan, 4)} / can`,
     `Estimated Total: ${money(programPricing.pricePerCase, 2)} / case`,
     quoteDisplay.productTotal && pricingProgram === "trial" ? `Estimated Product Total: ${money(programPricing.productionTotal, 2)}` : "",
@@ -837,23 +856,35 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
         backgroundColor: "#ffffff",
       });
 
-      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF("p", "mm", "a4");
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position -= pdfHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, imgHeight);
-        heightLeft -= pdfHeight;
+      const pagePixels = Math.floor(canvas.width * pdfHeight / pdfWidth);
+      const targetRect = target.getBoundingClientRect();
+      const scale = canvas.width / targetRect.width;
+      // Preserve the existing rendering, but cut between rows/paragraphs and
+      // keep each signature section together when it fits on a page.
+      const blocks = Array.from(target.querySelectorAll(".signature, .line, p, h1, h2"))
+        .filter((element) => !element.parentElement.closest(".signature"))
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { top: Math.floor((rect.top - targetRect.top) * scale), bottom: Math.ceil((rect.bottom - targetRect.top) * scale) };
+        });
+      let start = 0;
+      while (start < canvas.height) {
+        let end = Math.min(start + pagePixels, canvas.height);
+        // A row in either column may cross the other column's proposed break.
+        let crossing;
+        while ((crossing = blocks.find((block) => block.top > start && block.top < end && block.bottom > end))) {
+          end = crossing.top;
+        }
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = end - start;
+        slice.getContext("2d").drawImage(canvas, 0, start, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
+        if (start > 0) pdf.addPage();
+        pdf.addImage(slice.toDataURL("image/png"), "PNG", 0, 0, pdfWidth, slice.height * pdfWidth / canvas.width);
+        start = end;
       }
 
       pdf.save(filename);
@@ -929,34 +960,30 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
     };
   }
 
-  function saveCurrentQuote() {
+  async function saveCurrentQuote() {
+    if (savingQuote) return;
+    const submittedFingerprint=quoteFingerprint();
+    setSavingQuote(true);
     const now = new Date().toISOString();
-    if (activeSavedQuoteId) {
-      setSavedQuotes((current) => current.map((quote) => {
-        if (quote.id !== activeSavedQuoteId) return quote;
-        return {
-          ...currentQuoteSnapshot(quote.quoteNumber, quote.status),
-          id: quote.id,
-          createdAt: quote.createdAt || now,
-          updatedAt: now,
-        };
-      }));
-      setSaveNotice("Saved quote updated.");
-    } else {
-      const newQuote = {
-        ...currentQuoteSnapshot(),
-        id: `quote-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        createdAt: now,
-        updatedAt: now,
+    try {
+      const existing = savedQuotes.find(q => q.id === activeSavedQuoteId);
+      const record = {
+        ...currentQuoteSnapshot(existing?.quoteNumber, existing?.status),
+        id: activeSavedQuoteId || crypto.randomUUID(),
+        createdAt: existing?.createdAt || now, updatedAt: now,
+        _revision: activeSavedQuoteId ? activeRevision : undefined,
       };
-      setSavedQuotes((current) => [newQuote, ...current]);
-      setActiveSavedQuoteId(newQuote.id);
-      setSaveNotice(`${newQuote.quoteNumber} saved.`);
-    }
-    window.setTimeout(() => setSaveNotice(""), 2500);
+      const saved = await workspace.save("quote", record);
+      resetDraft.current=false;baselineDraft.current=submittedFingerprint;dirtyRef.current=latestFingerprint.current!==submittedFingerprint;setDraftDirty(dirtyRef.current);
+      setActiveSavedQuoteId(saved.id); setActiveRevision(saved._revision);
+      await refreshSharedQuotes(); setSaveNotice(`${saved.quoteNumber} saved to the shared workspace.`);
+    } catch (error) { setSaveNotice(error.message + " Your calculator inputs are still here. Reopen the shared quote before retrying a conflict."); }
+    finally { setSavingQuote(false); }
   }
 
   function loadSavedQuote(quote, duplicate = false) {
+    if(!confirmReplaceDraft())return false;
+    resetDraft.current=duplicate?'new':'saved';setDraftGeneration(n=>n+1);
     setClientName(quote.clientName ?? "Client Name");
     setAnnualCases(quote.annualCases ?? "300000");
     setProductionWeeksPerYear(quote.productionWeeksPerYear ?? "2");
@@ -990,30 +1017,51 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
     setTrialFacilityRate(quote.trialFacilityRate ?? "25000");
     setTrialExpectedCans(quote.trialExpectedCans ?? "15000");
     setTrialDaysReserved(quote.trialDaysReserved ?? "1");
-    if (quote.quoteDisplay) setQuoteDisplay({ ...RECOMMENDED_QUOTE_DISPLAY, ...quote.quoteDisplay });
+    setQuoteDisplay({ ...RECOMMENDED_QUOTE_DISPLAY, ...(quote.quoteDisplay||{}) });
     setActiveSavedQuoteId(duplicate ? null : quote.id);
-    setSaveNotice(duplicate ? `Loaded a copy of ${quote.quoteNumber}. Save to create a new quote.` : `${quote.quoteNumber} loaded.`);
+    setActiveRevision(duplicate ? null : quote._revision);
+    setSaveNotice(duplicate ? (quote.quoteNumber ? `Loaded a copy of ${quote.quoteNumber}. Save to create a new quote.` : "Imported quote loaded. Review pricing, then save to create a new quote.") : `${quote.quoteNumber} loaded.`);
     window.scrollTo({ top: 0, behavior: "smooth" });
     window.setTimeout(() => setSaveNotice(""), 3000);
+    return true;
   }
 
-  function deleteSavedQuote(id) {
-    const quote = savedQuotes.find((item) => item.id === id);
-    if (!quote) return;
-    if (typeof window !== "undefined" && !window.confirm(`Delete ${quote.quoteNumber} for ${quote.clientName}?`)) return;
-    setSavedQuotes((current) => current.filter((item) => item.id !== id));
-    if (activeSavedQuoteId === id) setActiveSavedQuoteId(null);
+  async function deleteSavedQuote(id) {
+    const quote = savedQuotes.find(q => q.id === id);
+    if (!quote || !window.confirm(`Delete ${quote.quoteNumber} for ${quote.clientName} from the shared workspace?`)) return;
+    try {
+      await workspace.remove("quote", quote); await refreshSharedQuotes();
+      if (activeSavedQuoteId === id) { setActiveSavedQuoteId(null); setActiveRevision(null); }
+      setSaveNotice("Shared quote deleted. Its history is retained for recovery.");
+    } catch (error) { setSaveNotice(error.message); }
   }
 
-  function updateSavedQuoteStatus(id, status) {
-    setSavedQuotes((current) => current.map((quote) => quote.id === id ? { ...quote, status, updatedAt: new Date().toISOString() } : quote));
+  async function updateSavedQuoteStatus(id, status) {
+    const quote = savedQuotes.find(q => q.id === id);
+    try {
+      const saved = await workspace.save("quote", { ...quote, status, updatedAt: new Date().toISOString() });
+      // Only advance our own unchanged revision; never adopt a teammate's newer record.
+      if(activeSavedQuoteId===id&&quote._revision===activeRevision)setActiveRevision(saved._revision);
+      await refreshSharedQuotes(); setSaveNotice(`${saved.quoteNumber} status saved.`);
+    } catch (error) { setSaveNotice(error.message); }
   }
 
   function startNewQuote() {
+    if(!confirmReplaceDraft())return;
     setActiveSavedQuoteId(null);
-    setSaveNotice("New quote mode. Your current calculator values were left in place.");
+    setActiveRevision(null);
+    baselineDraft.current='__new__';dirtyRef.current=true;setDraftDirty(true);
+    setSaveNotice("New quote mode. Your current calculator values were left in place; save to create a quote.");
     window.setTimeout(() => setSaveNotice(""), 2500);
   }
+
+  function quoteFingerprint(){const {quoteNumber,status,summary,...inputs}=currentQuoteSnapshot();return JSON.stringify(inputs)}
+  const fingerprint=quoteFingerprint();latestFingerprint.current=fingerprint;
+  useEffect(()=>{
+    if(resetDraft.current||baselineDraft.current===null){const isNew=resetDraft.current==='new';baselineDraft.current=isNew?'__new__':fingerprint;resetDraft.current=false;dirtyRef.current=isNew;setDraftDirty(isNew);return}
+    dirtyRef.current=baselineDraft.current!==fingerprint;setDraftDirty(dirtyRef.current);
+  },[fingerprint,draftGeneration]);
+  useEffect(()=>workspace.registerGuard('calculator',check=>check?dirtyRef.current||savingQuote:savingQuote?(setSaveNotice('Wait for the quote save to finish.'),false):!dirtyRef.current||window.confirm('You have unsaved calculator changes. Download an editable quote or save first. Discard these changes?')),[workspace,savingQuote]);
 
   const filteredSavedQuotes = savedQuotes.filter((quote) => {
     const search = savedQuoteSearch.trim().toLowerCase();
@@ -1023,52 +1071,6 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
     return matchesSearch && matchesStatus;
   });
 
-  if (!isAuthorized) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-900">
-        <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
-          <div className="mb-6">
-            <h1 className="text-2xl font-semibold">Bev-Hub Quote Tool</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Enter the internal password to access the Manhattan pricing calculator.
-            </p>
-          </div>
-
-          <label className="block space-y-2">
-            <span className="text-sm font-medium text-slate-700">Password</span>
-            <input
-              type="password"
-              value={passwordInput}
-              onChange={(event) => {
-                setPasswordInput(event.target.value);
-                setLoginError("");
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") handleLogin();
-              }}
-              placeholder="Enter password"
-              className="w-full rounded-xl border px-4 py-3 text-sm"
-              autoFocus
-            />
-          </label>
-
-          {loginError && <div className="mt-3 text-sm font-medium text-red-600">{loginError}</div>}
-
-          <button
-            type="button"
-            onClick={handleLogin}
-            className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Login
-          </button>
-
-          <p className="mt-4 text-xs text-slate-500">
-            Access expires after 8 hours or when you log out.
-          </p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-slate-50 p-6 text-slate-900">
@@ -1076,13 +1078,15 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
         <header className="flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-sm md:flex-row md:items-start md:justify-between">
           <div>
             <h1 className="text-3xl font-semibold">Bev-Hub Quote Calculator MHK v6.7 Financial Intelligence</h1>
-            <p className="text-xs font-semibold text-green-700">Version: MHK v6.6 Saved Quote Library</p>
+            <p className="text-xs font-semibold text-green-700">Version: MHK v6.7 Shared Quote Workspace</p>
             <p className="mt-2 text-sm text-slate-600">
               Manhattan-only pricing tool. Standard weekly output is 75,000 12-pack cases or 37,500 24-pack cases. Weekly output can be adjusted if operations confirms a different run rate.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <QuoteFileTools snapshot={currentQuoteSnapshot} onImport={quote=>loadSavedQuote(quote,true)}/>
+            <span role="status" className="text-sm">{draftDirty ? "Unsaved changes" : "No unsaved changes"}</span>
             <button
               type="button"
               onClick={startNewQuote}
@@ -1092,10 +1096,11 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
             </button>
             <button
               type="button"
+              disabled={savingQuote}
               onClick={saveCurrentQuote}
               className="rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800"
             >
-              {activeSavedQuoteId ? "Update Saved Quote" : "Save Quote"}
+              {savingQuote ? "Saving…" : activeSavedQuoteId ? "Update Saved Quote" : "Save Quote"}
             </button>
             <button
               type="button"
@@ -1108,7 +1113,7 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
         </header>
 
         {saveNotice && (
-          <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">
+          <div role="status" aria-live="polite" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800">
             {saveNotice}
           </div>
         )}
@@ -1117,7 +1122,7 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
           <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 className="text-xl font-semibold">Saved Quotes / Quick Reference</h2>
-              <p className="mt-1 text-sm text-slate-500">Quotes are saved in this browser so you can reopen and reference them without downloading a file.</p>
+              <p className="mt-1 text-sm text-slate-500">Quotes are shared with the members of your workspace. Changes from teammates refresh automatically.</p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
@@ -1190,7 +1195,8 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
           )}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
             <span>{filteredSavedQuotes.length} of {savedQuotes.length} saved quote{savedQuotes.length === 1 ? '' : 's'}</span>
-            <span>Browser storage only. Clearing site data can remove this list.</span>
+            <span>Shared workspace storage. Reopen a quote to load changes made by a teammate.</span>
+            <button disabled={savingQuote} onClick={importBrowserQuotes} className="rounded-lg border px-3 py-2 font-semibold">Import browser quotes</button>
           </div>
         </section>
 
@@ -1365,6 +1371,12 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
                 <a href={dataHref(csvText, "text/csv")} download={`Quote Calculation - ${safeFileName(clientName)}.csv`} className="rounded-xl border bg-white px-3 py-2 text-center text-sm font-semibold hover:bg-slate-50">Export CSV</a>
               </div>
 
+              <div className="mb-5 rounded-xl border bg-slate-50 p-4">
+                <h3 className="mb-3 font-semibold">Material and Service Pricing</h3>
+                {materialGroups.map(([mode, label, cost]) => (
+                  <QuoteLine key={label} label={label} value={materialPriceLabel(mode, cost)} />
+                ))}
+              </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {pricingProgram === "trial" && <Output label="Daily Facility Fee" value={money(programPricing.facilityRate, 2)} />}
                 {pricingProgram === "trial" && <Output label="Estimated Product Total" value={money(programPricing.productionTotal, 2)} />}
@@ -1380,7 +1392,7 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
                 {pricingProgram === "flex" && <Output label="Recommended Increase" value={`${money(programPricing.recommendedRecoveryPerCan, 4)} / can (${percent(programPricing.flexRecommendedIncreasePct)})`} />}
 
                 <Output label="Tolling" value={`${money(programPricing.customerTolling, 4)} / can`} />
-                <Output label="Materials" value={`${money(result.materialsPerCan, 4)} / can`} />
+                <Output label="Additional Materials Subtotal" value={`${money(result.materialsPerCan, 4)} / can`} />
                 <Output label="Supplied COGS" value={`${money(result.suppliedCogsPerCan, 4)} / can`} />
                 <Output label="Additional Services" value={`${money(result.servicesPerCan, 4)} / can`} />
                 <Output label="Estimated Total" value={`${money(programPricing.pricePerCan, 4)} / can`} />
@@ -1503,8 +1515,18 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
                   <h4 className="mb-3 border-b pb-2 text-lg font-semibold">Pricing Estimate</h4>
                   {quoteDisplay.facilityFee && pricingProgram === "trial" && <QuoteLine label="Daily Facility Fee" value={money(programPricing.facilityRate, 2)} />}
                   {quoteDisplay.tolling && <QuoteLine label={pricingProgram === "flex" ? "Customer Tolling" : "Tolling"} value={`${money(programPricing.customerTolling, 4)} / can`} />}
-                  {quoteDisplay.materials && <QuoteLine label="Materials and Packaging" value={`${money(result.materialsPerCan, 4)} / can`} />}
-                  {quoteDisplay.services && <QuoteLine label="Additional Services" value={`${money(result.servicesPerCan, 4)} / can`} />}
+                  {quoteDisplay.materials && (
+                    <>
+                      {materialQuoteLines.map(([, label, cost]) => (
+                        <QuoteLine key={label} label={label} value={`${money(cost, 4)} / can`} />
+                      ))}
+                      <QuoteLine label="Materials Subtotal" value={`${money(result.materialsPerCan, 4)} / can`} strong />
+                    </>
+                  )}
+                  {quoteDisplay.services && <>
+                    {serviceQuoteLines.map(([, label, cost]) => <QuoteLine key={label} label={label} value={`${money(cost, 4)} / can`} />)}
+                    <QuoteLine label="Additional Services Subtotal" value={`${money(result.servicesPerCan, 4)} / can`} />
+                  </>}
                   {quoteDisplay.pricePerCan && <QuoteLine label="Estimated Total" value={`${money(programPricing.pricePerCan, 4)} / can`} strong />}
                   {quoteDisplay.pricePerCase && <QuoteLine label="Estimated Total" value={`${money(programPricing.pricePerCase, 2)} / case`} strong />}
                   {quoteDisplay.productTotal && pricingProgram === "flex" && <QuoteLine label="Estimated Campaign Total" value={money(programPricing.productionTotal, 2)} strong />}
@@ -1518,12 +1540,9 @@ ${customTermLines.map((line) => `*${line}`).join("\n")}` : "",
               <div className="mt-8">
                 <h4 className="mb-3 border-b pb-2 text-lg font-semibold">Materials and Services</h4>
                 <div className="grid grid-cols-1 gap-x-10 text-sm md:grid-cols-2">
-                  {quoteDisplay.cansEnds && <QuoteLine label="Cans and Ends" value={modeLabel(canEndMode)} />}
-                  {quoteDisplay.trays && <QuoteLine label="Trays" value={modeLabel(trayMode)} />}
-                  {quoteDisplay.caseLabels && <QuoteLine label="Case Labels" value={modeLabel(caseLabelMode)} />}
-                  {quoteDisplay.palletMaterials && <QuoteLine label="Pallet Materials" value={modeLabel(palletMode)} />}
-                  {quoteDisplay.sleeveApplication && <QuoteLine label="Sleeve Application" value={modeLabel(sleeveMode)} />}
-                  {quoteDisplay.cartonApplication && <QuoteLine label="Carton Application" value={modeLabel(cartonMode)} />}
+                  {materialGroups.map(([mode, label, cost], index) => quoteDisplay[materialDisplayKeys[index]] && (
+                    <QuoteLine key={label} label={label} value={materialPriceLabel(mode, cost)} />
+                  ))}
                 </div>
               </div>
             )}
@@ -1682,6 +1701,24 @@ function Signature({ title, showPo = false }) {
           <div className="border-b border-slate-500 pb-1"></div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Bev-Hub Contract Exhibits - staged integration
+// Contract files are hosted at /contracts/ and share the existing origin.
+export default function App() {
+  const [workArea, setWorkArea] = React.useState("pricing");
+  const [contractsOpened, setContractsOpened] = React.useState(false);
+  return (
+    <div>
+      <nav style={{display:"flex",gap:12,alignItems:"center",padding:"12px 24px",background:"#1b2941",color:"white",fontFamily:"Arial,sans-serif"}}>
+        <strong style={{marginRight:16}}>BEV-HUB</strong>
+        <button onClick={()=>setWorkArea("pricing")} aria-pressed={workArea==="pricing"} style={{padding:"8px 12px",borderRadius:5,fontWeight:600,color:"#1b2941",background:workArea==="pricing"?"#dceafd":"#fff"}}>Tolling Calculator</button>
+        <button onClick={()=>{setContractsOpened(true);setWorkArea("contracts")}} aria-pressed={workArea==="contracts"} style={{padding:"8px 12px",borderRadius:5,fontWeight:600,color:"#1b2941",background:workArea==="contracts"?"#dceafd":"#fff"}}>Contract Exhibits</button>
+      </nav>
+      <div style={{display:workArea==="pricing"?"block":"none"}}><BevHubPricingApp /></div>
+      {contractsOpened && <div style={{display:workArea==="contracts"?"block":"none"}}><iframe title="Bev-Hub Contract Exhibit Generator" src="/contracts/index.html" style={{display:"block",height:"calc(100vh - 66px)",width:"100%",border:"none"}} /></div>}
     </div>
   );
 }
