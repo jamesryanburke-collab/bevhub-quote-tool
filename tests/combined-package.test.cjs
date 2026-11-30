@@ -24,3 +24,10 @@ test('PDF assembly preserves page dimensions, rotation, requested order and dupl
 test('Client validation accepts legacy records and round-trips optional PDF selections/copy metadata',async()=>{
  const {validateClient}=await import('../shared/validation.js'),data=structuredClone(require('./fixtures/legacy-exhibit-hashes.json')[0].data);validateClient(data);data.attachmentPageSelections={['attachment:'+'e'.repeat(64)+':2']:false};data.specificationPdfCopies={'Original.docx':{pdfName:'Original.print.pdf',sourceSha256:'a'.repeat(64),pdfSha256:'b'.repeat(64)}};validateClient(data);assert.deepEqual(validateClient(JSON.parse(JSON.stringify(data))),data);assert.throws(()=>validateClient({...data,attachmentPageSelections:{invalid:true}}));
 });
+
+test('Assembly reuses shared source images across pages rather than multiplying embedded resources',async()=>{
+ const {PDFDocument,PDFRawStream,PDFName}=require('pdf-lib'),{combinePdfPages}=await import('../src/workspace/pdf-merge.js'),source=await PDFDocument.create();
+ const image=await source.embedPng(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAADklEQVR4nGP4DwYMEAoAU7oL9ZisIGcAAAAASUVORK5CYII=','base64'));for(let i=0;i<12;i++)source.addPage([300,500]).drawImage(image,{x:20,y:20,width:40,height:40});const bytes=await source.save();
+ const countImages=doc=>doc.context.enumerateIndirectObjects().filter(([,obj])=>obj instanceof PDFRawStream&&obj.dict.get(PDFName.of('Subtype'))?.toString()==='/Image').length;
+ const original=await PDFDocument.load(bytes),result=await PDFDocument.load(await (await combinePdfPages(Array.from({length:12},(_,pageIndex)=>({bytes,pageIndex})))).arrayBuffer());assert.equal(result.getPageCount(),12);assert.equal(countImages(result),countImages(original));
+});
