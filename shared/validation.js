@@ -53,6 +53,7 @@ export function validateClient(c,{strict=false}={}){
  }
  for(const s of c.skus||[])for(const key of ['name','sku','can','end','fill'])if(s[key]!==undefined)text(s[key],key);
  for(const m of c.materials||[]){text(m.name,'Material name');if(m.included!==undefined&&typeof m.included!=='boolean')fail('Material inclusion must be true or false.');if(m.owner!==undefined&&!['','Customer','Bev-Hub','N/A'].includes(m.owner))fail('Unsupported material owner.');if(m.notes!==undefined)text(m.notes,'Material notes')}
+ if(c.cAdditionalTerms!==undefined){const t=c.cAdditionalTerms;if(!t||typeof t!=='object'||Array.isArray(t)||typeof t.included!=='boolean')fail('Invalid Exhibit C additional terms.');text(t.heading,'Additional terms heading',160);text(t.text,'Additional terms text');}
  for(const d of c.exhibitD||[])for(const key of ['heading','text'])if(d[key]!==undefined)text(d[key],'Exhibit D '+key);
  for(const key of ['bTerms','bSpecsNotice'])if(c[key]!==undefined)text(c[key],key);
  return c;
