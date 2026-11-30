@@ -94,4 +94,6 @@ with sync_playwright() as p:
  run(b,base,password,out)
  from custom_exhibits_acceptance import run as run_exhibits
  run_exhibits(b,base,password,out)
+ from pdf_layout_acceptance import run as run_pdf_layout
+ run_pdf_layout(b,base,password,out)
  b.close()
