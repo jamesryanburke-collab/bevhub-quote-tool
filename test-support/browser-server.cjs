@@ -17,7 +17,7 @@ const{fixture}=require('./cloudflare-fixture.cjs');
    const route=new URL(req.url,'http://127.0.0.1:'+port).pathname;
    const file=path.resolve(root,'.'+(route==='/'?'/index.html':decodeURIComponent(route)));
    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||fs.statSync(file).isDirectory()){res.writeHead(404);res.end('Not found');return;}
-   res.writeHead(200,{'Content-Type':({'.js':'application/javascript','.css':'text/css','.html':'text/html'})[path.extname(file)]||'application/octet-stream'});res.end(fs.readFileSync(file));
+   res.writeHead(200,{'Content-Type':({'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html'})[path.extname(file)]||'application/octet-stream'});res.end(fs.readFileSync(file));
   }catch(e){res.writeHead(500);res.end('Test server error');console.error(e.message);}
  }).listen(port,'127.0.0.1',()=>console.log('Shared-password local test server ready on port '+port+'.'));
 })();
